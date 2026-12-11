@@ -1,4 +1,4 @@
-"""Command line: rus train | rus predict."""
+"""Command line: rus train | rus predict | rus cross."""
 
 import argparse
 import json
@@ -24,6 +24,22 @@ def train(dataset: str, out_dir: Path = MODEL_DIR) -> dict:
     return result
 
 
+def cross() -> list[dict]:
+    """Train on one dataset, test on the other, both ways. Positive / negative only."""
+    sets = {name: [p for p in data.load(name) if p[1] != "neutral"] for name in ("uci20k", "rusad")}
+    results = []
+    for src, dst in (("uci20k", "rusad"), ("rusad", "uci20k")):
+        x_train, y_train = zip(*sets[src], strict=True)
+        seen = set(x_train)
+        # Texts present in both datasets would leak into the test set.
+        x_test, y_test = zip(*[p for p in sets[dst] if p[0] not in seen], strict=True)
+        clf = model.build().fit(list(x_train), list(y_train))
+        r = model.evaluate(clf, list(x_test), list(y_test))
+        r |= {"train": src, "test": dst, "train_size": len(x_train), "test_size": len(x_test)}
+        results.append(r)
+    return results
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="rus", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -35,6 +51,7 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("predict", help="classify text with a trained model")
     p.add_argument("text")
     p.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    sub.add_parser("cross", help="train on one dataset, test on the other (positive / negative)")
     args = parser.parse_args(argv)
 
     if args.cmd == "train":
@@ -51,6 +68,12 @@ def main(argv: list[str] | None = None) -> None:
                 f"{args.cv}-fold CV on {len(texts)} texts: "
                 f"accuracy={cv['accuracy_mean']:.3f} ± {cv['accuracy_std']:.3f} "
                 f"macro_f1={cv['macro_f1_mean']:.3f} ± {cv['macro_f1_std']:.3f}"
+            )
+    elif args.cmd == "cross":
+        for r in cross():
+            print(
+                f"train={r['train']} ({r['train_size']}) test={r['test']} ({r['test_size']}): "
+                f"accuracy={r['accuracy']:.3f} macro_f1={r['macro_f1']:.3f}"
             )
     else:
         clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
