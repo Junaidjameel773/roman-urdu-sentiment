@@ -9,6 +9,9 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-active%20development-orange)
 
+
+**[Live demo](https://huggingface.co/spaces/JJ-773/roman-urdu-sentiment)** (runs in your browser) · **[Model on Hugging Face](https://huggingface.co/JJ-773/roman-urdu-sentiment)**
+
 </div>
 
 Roman Urdu is Urdu written in Latin letters, the way most Pakistanis type on WhatsApp, YouTube and Facebook. It has no standard spelling ("nahi", "nhi" and "nahin" are the same word), so word-level models and English-first tools struggle with it.
@@ -81,7 +84,8 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Cross-dataset evaluation (`rus cross`) | Done |
 | Gradio web demo | Done |
 | Fine-tuned transformer comparison | Planned |
-| Hugging Face Space deployment | Planned |
+| Browser demo on Hugging Face Spaces (no server, model runs in JavaScript) | Done |
+| Models and model card on Hugging Face Hub | Done |
 | FastAPI endpoint | Planned |
 
 ## How it works
@@ -118,6 +122,19 @@ Web demo:
 ```bash
 uv run --extra demo python -m roman_urdu_sentiment.app
 ```
+
+## Browser demo
+
+`web/` is a static page that runs the model in JavaScript, so it can be hosted for free (Hugging Face static Space, GitHub Pages). `web/sentiment.js` re-implements the scikit-learn TF-IDF + logistic regression pipeline. On all 3,898 test texts it gives the same label as Python, with probabilities within 2e-7.
+
+```bash
+uv run rus train
+uv run python scripts/export_web.py   # writes web/model.json.gz (1.6 MB) and web/check.json
+node scripts/check_web.mjs            # fails if JS and Python disagree
+cd web && python -m http.server       # open http://localhost:8000
+```
+
+Link to a prefilled demo with `?q=`, for example `?q=yeh+drama+bohat+acha+tha`.
 
 ## Usage
 
@@ -159,7 +176,7 @@ uv run pytest
 
 - **v0.1 Core:** data pipeline, TF-IDF model, CLI, Gradio demo, benchmark (done)
 - **v0.2 Better models:** fine-tuned transformer comparison, spelling normalization experiments, cross-dataset tests
-- **v0.3 Serving:** FastAPI endpoint, Hugging Face Space, Docker image
+- **v0.3 Serving:** FastAPI endpoint, Docker image, batch prediction (Hugging Face demo done)
 - **v0.4 Polish:** error analysis, model card, release
 
 ## Data and credits

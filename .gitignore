@@ -7,3 +7,5 @@ __pycache__/
 data/
 models/
 .gradio/
+web/model.json.gz
+web/check.json
