@@ -1,0 +1,139 @@
+<div align="center">
+
+# roman-urdu-sentiment
+
+**A 4 MB sentiment classifier for Roman Urdu that trains in under a minute on a laptop CPU.**
+
+[![CI](https://github.com/Junaidjameel773/roman-urdu-sentiment/actions/workflows/ci.yml/badge.svg)](https://github.com/Junaidjameel773/roman-urdu-sentiment/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-active%20development-orange)
+
+</div>
+
+Roman Urdu is Urdu written in Latin letters, the way most Pakistanis type on WhatsApp, YouTube and Facebook. It has no standard spelling ("nahi", "nhi" and "nahin" are the same word), so word-level models and English-first tools struggle with it.
+
+This project trains a small, fast classifier on two public Roman Urdu datasets and reports reproducible numbers on a held-out test split.
+
+## Results
+
+Held-out 20% stratified test split, `random_state=42`, after removing duplicate texts and texts with conflicting labels. Reproduce with `uv run rus train --dataset <name>`.
+
+| Dataset | Classes | Train / test | Model | Accuracy | Macro F1 |
+|---|---|---|---|---|---|
+| UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | TF-IDF char + word n-grams, logistic regression | **0.683** | **0.673** |
+| UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | multilingual-e5-small embeddings (frozen), logistic regression | 0.586 | 0.563 |
+| RUSAD (11k) | positive / negative | 8,767 / 2,192 | TF-IDF char + word n-grams, logistic regression | **0.821** | **0.821** |
+
+The TF-IDF model is about 4 MB, trains in 42 s (20k) or 9 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
+
+**Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by about 11 F1 points. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
+
+Confusion matrix (UCI 20k, rows are true labels, columns are predictions):
+
+| | negative | neutral | positive |
+|---|---|---|---|
+| **negative** | 610 | 320 | 117 |
+| **neutral** | 173 | 1302 | 214 |
+| **positive** | 107 | 304 | 751 |
+
+Most errors are between neutral and a polar class, not between positive and negative.
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Dataset download, cleaning, de-duplication, conflict removal | Done |
+| TF-IDF char + word n-gram model with probabilities | Done |
+| `rus` CLI: train + evaluate, predict | Done |
+| Gradio web demo | Done |
+| Fine-tuned transformer comparison | Planned |
+| Hugging Face Space deployment | Planned |
+| FastAPI endpoint | Planned |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[UCI zip files] --> B[parse + normalize]
+    B --> C[dedupe, drop conflicting labels]
+    C --> D[stratified 80/20 split]
+    D --> E[TF-IDF: char 2-5 grams + word 1-2 grams]
+    E --> F[logistic regression]
+    F --> G[model.joblib + metrics.json]
+    G --> H[CLI / Gradio demo]
+```
+
+## Quick start
+
+```bash
+git clone https://github.com/Junaidjameel773/roman-urdu-sentiment
+cd roman-urdu-sentiment
+uv sync
+uv run rus train                       # downloads UCI 20k, trains, prints the report
+uv run rus predict "yeh drama bohat acha tha"
+```
+
+```
+positive  0.950
+neutral   0.024
+negative  0.024
+```
+
+Web demo:
+
+```bash
+uv run --extra demo python -m roman_urdu_sentiment.app
+```
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `rus train --dataset uci20k` | 3-class model (positive / neutral / negative) |
+| `rus train --dataset rusad` | 2-class model (positive / negative) |
+| `rus predict "<text>" --dataset uci20k` | class probabilities, highest first |
+
+Data is cached in `data/`, models and metrics in `models/`. Both are git-ignored.
+
+From Python:
+
+```python
+from pathlib import Path
+from roman_urdu_sentiment import model
+
+clf = model.load(Path("models/uci20k.joblib"))
+model.predict(clf, "bilkul bakwas service hai")
+```
+
+## Limitations
+
+- Mixed sentences are hard: "khana theek tha magar delivery bohat late thi" (the food was fine but delivery was very late) comes out positive at 0.52.
+- Both datasets are mostly social media comments, so scores on formal text or product reviews may differ.
+- Only load model files you trained yourself: joblib uses pickle.
+
+## Development
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+
+## Roadmap
+
+- **v0.1 Core:** data pipeline, TF-IDF model, CLI, Gradio demo, benchmark (done)
+- **v0.2 Better models:** fine-tuned transformer comparison, spelling normalization experiments, cross-dataset tests
+- **v0.3 Serving:** FastAPI endpoint, Hugging Face Space, Docker image
+- **v0.4 Polish:** error analysis, model card, release
+
+## Data and credits
+
+- [Roman Urdu Data Set](https://archive.ics.uci.edu/dataset/458/roman+urdu+data+set), Zareen Sharf, UCI Machine Learning Repository, CC BY 4.0.
+- [Roman Urdu Sentiment Analysis Dataset (RUSAD)](https://archive.ics.uci.edu/dataset/854/roman+urdu+sentiment+analysis+dataset+rusad), Khawar Mehmood, Daryl Essam, Muhammad Kamran Malik, UCI Machine Learning Repository, CC BY 4.0. Paper: Mehmood, Essam and Shafi, "Sentiment Analysis System for Roman Urdu", Advances in Intelligent Systems and Computing, 2018.
+
+The datasets contain unfiltered social media text, including offensive language.
+
+## License
+
+MIT

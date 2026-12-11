@@ -1,0 +1,45 @@
+"""Command line: rus train | rus predict."""
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from . import data, model
+
+MODEL_DIR = Path("models")
+
+
+def train(dataset: str, out_dir: Path = MODEL_DIR) -> dict:
+    x_train, x_test, y_train, y_test = data.split(data.load(dataset))
+    start = time.perf_counter()
+    clf = model.build().fit(x_train, y_train)
+    seconds = time.perf_counter() - start
+    result = model.evaluate(clf, x_test, y_test)
+    result |= {"dataset": dataset, "train_size": len(x_train), "test_size": len(x_test)}
+    result["train_seconds"] = round(seconds, 1)
+    path = out_dir / f"{dataset}.joblib"
+    model.save(clf, path)
+    (out_dir / f"{dataset}.metrics.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="rus", description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    t = sub.add_parser("train", help="download data, train, evaluate on a held-out 20%% split")
+    t.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    p = sub.add_parser("predict", help="classify text with a trained model")
+    p.add_argument("text")
+    p.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    args = parser.parse_args(argv)
+
+    if args.cmd == "train":
+        r = train(args.dataset)
+        print(r["report"])
+        print(f"accuracy={r['accuracy']:.3f} macro_f1={r['macro_f1']:.3f} ")
+        print(f"train={r['train_size']} test={r['test_size']} fit={r['train_seconds']}s")
+    else:
+        clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
+        for label, prob in model.predict(clf, args.text).items():
+            print(f"{label:9s} {prob:.3f}")
