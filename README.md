@@ -34,6 +34,17 @@ Stratified 5-fold cross-validation on the full cleaned dataset (`StratifiedKFold
 
 The single-split numbers above differ from the CV means by at most 0.010.
 
+### Cross-dataset
+
+Train the TF-IDF model on all of one dataset, test on all of the other. Neutral rows are dropped from UCI 20k, and test texts that also appear in the training set are removed. Reproduce with `uv run rus cross`.
+
+| Train on | Test on | Train / test | Accuracy | Macro F1 |
+|---|---|---|---|---|
+| UCI 20k (positive / negative) | RUSAD | 11,044 / 10,948 | 0.762 | 0.762 |
+| RUSAD | UCI 20k (positive / negative) | 10,959 / 11,033 | 0.683 | 0.682 |
+
+A UCI-trained model scores 0.762 on RUSAD against 0.821 for a model trained on RUSAD itself, so the model transfers across sources but loses about 6 points of accuracy.
+
 The TF-IDF model is about 4 MB, trains in 42 s (20k) or 9 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
 
 **Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by about 11 F1 points. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
@@ -56,6 +67,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
+| Cross-dataset evaluation (`rus cross`) | Done |
 | Gradio web demo | Done |
 | Fine-tuned transformer comparison | Planned |
 | Hugging Face Space deployment | Planned |
@@ -103,6 +115,7 @@ uv run --extra demo python -m roman_urdu_sentiment.app
 | `rus train --dataset uci20k` | 3-class model (positive / neutral / negative) |
 | `rus train --dataset rusad` | 2-class model (positive / negative) |
 | `rus train --cv 5` | also run stratified 5-fold CV, print mean ± std |
+| `rus cross` | train on one dataset, test on the other, both directions |
 | `rus predict "<text>" --dataset uci20k` | class probabilities, highest first |
 
 Data is cached in `data/`, models and metrics in `models/`. Both are git-ignored.

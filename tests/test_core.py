@@ -1,4 +1,4 @@
-from roman_urdu_sentiment import data, model
+from roman_urdu_sentiment import cli, data, model
 
 
 def test_normalize():
@@ -39,3 +39,21 @@ def test_cross_validate_toy_data():
     assert cv["folds"] == 5
     assert cv["accuracy_mean"] > 0.9
     assert 0 <= cv["macro_f1_std"] < 0.2
+
+
+def test_cross_drops_neutral_and_shared_texts(monkeypatch):
+    pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"]
+    neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"]
+    toy = {
+        "uci20k": [(t, "positive") for t in pos]
+        + [(t, "negative") for t in neg]
+        + [("theek hai", "neutral")],
+        "rusad": [("acha laga yaar", "positive"), ("bura laga yaar", "negative")]
+        + [("bohat acha", "positive")],  # also in uci20k -> not tested on
+    }
+    monkeypatch.setattr(data, "load", toy.__getitem__)
+    there, back = cli.cross()
+    assert (there["train"], there["test"]) == ("uci20k", "rusad")
+    assert (there["train_size"], there["test_size"]) == (10, 2)
+    assert set(there["classes"]) == {"positive", "negative"}
+    assert (back["train_size"], back["test_size"]) == (3, 9)
