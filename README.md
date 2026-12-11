@@ -22,8 +22,19 @@ Held-out 20% stratified test split, `random_state=42`, after removing duplicate 
 | Dataset | Classes | Train / test | Model | Accuracy | Macro F1 |
 |---|---|---|---|---|---|
 | UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | TF-IDF char + word n-grams, logistic regression | **0.683** | **0.673** |
-| UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | multilingual-e5-small embeddings (frozen), logistic regression | 0.586 | 0.563 |
 | RUSAD (11k) | positive / negative | 8,767 / 2,192 | TF-IDF char + word n-grams, logistic regression | **0.821** | **0.821** |
+
+### TF-IDF vs transformer embeddings
+
+Same cleaned data and test split. The transformer rows encode each text with a frozen pretrained multilingual sentence model and train logistic regression on the embeddings. Reproduce with `uv run --with sentence-transformers python scripts/embeddings_baseline.py`.
+
+| Model | Size | UCI 20k macro F1 | RUSAD macro F1 |
+|---|---|---|---|
+| TF-IDF char + word n-grams, logistic regression | about 4 MB | **0.673** | **0.821** |
+| multilingual-e5-small (frozen), logistic regression | 118M params | 0.563 | 0.749 |
+| paraphrase-multilingual-MiniLM-L12-v2 (frozen), logistic regression | 118M params | 0.532 | 0.703 |
+
+### Cross-validation
 
 Stratified 5-fold cross-validation on the full cleaned dataset (`StratifiedKFold`, `random_state=42`), mean ± std over folds. Reproduce with `uv run rus train --dataset <name> --cv 5`.
 
@@ -47,7 +58,7 @@ A UCI-trained model scores 0.762 on RUSAD against 0.821 for a model trained on R
 
 The TF-IDF model is about 4 MB, trains in 42 s (20k) or 9 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
 
-**Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by about 11 F1 points. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
+**Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by 7 to 14 macro F1 points on both datasets. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
 
 Confusion matrix (UCI 20k, rows are true labels, columns are predictions):
 
