@@ -29,16 +29,29 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("train", help="download data, train, evaluate on a held-out 20%% split")
     t.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    t.add_argument(
+        "--cv", type=int, default=0, metavar="N", help="also run stratified N-fold CV (N >= 2)"
+    )
     p = sub.add_parser("predict", help="classify text with a trained model")
     p.add_argument("text")
     p.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
     args = parser.parse_args(argv)
 
     if args.cmd == "train":
+        if args.cv == 1 or args.cv < 0:
+            parser.error("--cv needs at least 2 folds")
         r = train(args.dataset)
         print(r["report"])
         print(f"accuracy={r['accuracy']:.3f} macro_f1={r['macro_f1']:.3f} ")
         print(f"train={r['train_size']} test={r['test_size']} fit={r['train_seconds']}s")
+        if args.cv:
+            texts, labels = zip(*data.load(args.dataset), strict=True)
+            cv = model.cross_validate(list(texts), list(labels), args.cv)
+            print(
+                f"{args.cv}-fold CV on {len(texts)} texts: "
+                f"accuracy={cv['accuracy_mean']:.3f} ± {cv['accuracy_std']:.3f} "
+                f"macro_f1={cv['macro_f1_mean']:.3f} ± {cv['macro_f1_std']:.3f}"
+            )
     else:
         clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
         for label, prob in model.predict(clf, args.text).items():

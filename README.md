@@ -25,6 +25,15 @@ Held-out 20% stratified test split, `random_state=42`, after removing duplicate 
 | UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | multilingual-e5-small embeddings (frozen), logistic regression | 0.586 | 0.563 |
 | RUSAD (11k) | positive / negative | 8,767 / 2,192 | TF-IDF char + word n-grams, logistic regression | **0.821** | **0.821** |
 
+Stratified 5-fold cross-validation on the full cleaned dataset (`StratifiedKFold`, `random_state=42`), mean ± std over folds. Reproduce with `uv run rus train --dataset <name> --cv 5`.
+
+| Dataset | Texts | Model | Accuracy | Macro F1 |
+|---|---|---|---|---|
+| UCI Roman Urdu (20k) | 19,490 | TF-IDF char + word n-grams, logistic regression | 0.675 ± 0.004 | 0.663 ± 0.004 |
+| RUSAD (11k) | 10,959 | TF-IDF char + word n-grams, logistic regression | 0.831 ± 0.007 | 0.831 ± 0.007 |
+
+The single-split numbers above differ from the CV means by at most 0.010.
+
 The TF-IDF model is about 4 MB, trains in 42 s (20k) or 9 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
 
 **Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by about 11 F1 points. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
@@ -46,6 +55,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Dataset download, cleaning, de-duplication, conflict removal | Done |
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
+| Stratified k-fold cross-validation (`--cv N`) | Done |
 | Gradio web demo | Done |
 | Fine-tuned transformer comparison | Planned |
 | Hugging Face Space deployment | Planned |
@@ -92,6 +102,7 @@ uv run --extra demo python -m roman_urdu_sentiment.app
 |---|---|
 | `rus train --dataset uci20k` | 3-class model (positive / neutral / negative) |
 | `rus train --dataset rusad` | 2-class model (positive / negative) |
+| `rus train --cv 5` | also run stratified 5-fold CV, print mean ± std |
 | `rus predict "<text>" --dataset uci20k` | class probabilities, highest first |
 
 Data is cached in `data/`, models and metrics in `models/`. Both are git-ignored.

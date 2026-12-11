@@ -6,6 +6,8 @@ import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
+from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import cross_validate as sk_cross_validate
 from sklearn.pipeline import Pipeline, make_pipeline, make_union
 
 
@@ -27,6 +29,20 @@ def evaluate(model: Pipeline, texts: list[str], labels: list[str]) -> dict:
         "report": classification_report(labels, pred, digits=3),
         "classes": classes,
         "confusion": confusion_matrix(labels, pred, labels=classes).tolist(),
+    }
+
+
+def cross_validate(texts: list[str], labels: list[str], folds: int = 5) -> dict:
+    """Stratified k-fold CV of a fresh model -> mean and std of accuracy and macro F1."""
+    cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=42)
+    scores = sk_cross_validate(build(), texts, labels, cv=cv, scoring=["accuracy", "f1_macro"])
+    acc, f1 = scores["test_accuracy"], scores["test_f1_macro"]
+    return {
+        "folds": folds,
+        "accuracy_mean": float(acc.mean()),
+        "accuracy_std": float(acc.std()),
+        "macro_f1_mean": float(f1.mean()),
+        "macro_f1_std": float(f1.std()),
     }
 
 

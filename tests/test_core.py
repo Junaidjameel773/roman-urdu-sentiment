@@ -30,3 +30,12 @@ def test_model_learns_toy_data():
     probs = model.predict(clf, "Bohat ACHA")
     assert next(iter(probs)) == "positive"
     assert abs(sum(probs.values()) - 1) < 1e-6
+
+
+def test_cross_validate_toy_data():
+    pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"] * 4
+    neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"] * 4
+    cv = model.cross_validate(pos + neg, ["positive"] * 20 + ["negative"] * 20, folds=5)
+    assert cv["folds"] == 5
+    assert cv["accuracy_mean"] > 0.9
+    assert 0 <= cv["macro_f1_std"] < 0.2
