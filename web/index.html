@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roman Urdu Sentiment</title>
+<meta name="description" content="A 4 MB Roman Urdu sentiment model running entirely in your browser.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --accent: #2f6f4f; --negative: #b4483c; --neutral: #7a7a72; --positive: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --card: #1e1e1c; --text: #ecece8; --muted: #9a9a93; --line: #33332f;
+      --accent: #6fbf94; --negative: #e0786b; --neutral: #a3a39b; --positive: #6fbf94;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 96px; resize: vertical; padding: 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit;
+  }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .examples button {
+    border: 1px solid var(--line); background: transparent; color: var(--text);
+    border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.9rem; cursor: pointer;
+  }
+  .examples button:hover { border-color: var(--accent); }
+  .result { margin-top: 24px; }
+  .row { display: grid; grid-template-columns: 80px 1fr 52px; align-items: center; gap: 12px; margin: 10px 0; }
+  .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; width: 0; transition: width 0.2s ease; }
+  .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .top .name { font-weight: 700; }
+  .status { color: var(--muted); font-size: 0.9rem; margin-top: 16px; min-height: 1.5em; }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Roman Urdu Sentiment</h1>
+  <p class="sub">A 4 MB model that runs entirely in your browser. Nothing you type is sent anywhere.</p>
+
+  <div class="card">
+    <label for="text">Roman Urdu text</label>
+    <textarea id="text" placeholder="yeh drama bohat acha tha" disabled></textarea>
+    <div class="examples" aria-label="Examples">
+      <button type="button">yeh drama bohat acha tha</button>
+      <button type="button">bilkul bakwas service hai</button>
+      <button type="button">kal meeting 3 bajay hai</button>
+      <button type="button">khana theek tha magar delivery bohat late thi</button>
+    </div>
+
+    <div class="result" aria-live="polite">
+      <div class="row" data-label="positive"><span class="name">Positive</span><div class="bar"><div class="fill" style="background: var(--positive)"></div></div><span class="pct">–</span></div>
+      <div class="row" data-label="neutral"><span class="name">Neutral</span><div class="bar"><div class="fill" style="background: var(--neutral)"></div></div><span class="pct">–</span></div>
+      <div class="row" data-label="negative"><span class="name">Negative</span><div class="bar"><div class="fill" style="background: var(--negative)"></div></div><span class="pct">–</span></div>
+    </div>
+    <div class="status" id="status">Loading model…</div>
+  </div>
+
+  <footer>
+    TF-IDF character + word n-grams with logistic regression, trained on the UCI Roman Urdu Data Set (CC BY 4.0).
+    Held-out macro F1 0.673, accuracy 0.683. Mixed sentences are often misread.<br>
+    Code and benchmarks: <a href="https://github.com/Junaidjameel773/roman-urdu-sentiment">github.com/Junaidjameel773/roman-urdu-sentiment</a>
+  </footer>
+</main>
+
+<script type="module">
+  import { predict, prepare } from "./sentiment.js";
+
+  const text = document.getElementById("text");
+  const status = document.getElementById("status");
+  const rows = [...document.querySelectorAll(".row")];
+
+  const res = await fetch("./model.json.gz");
+  const json = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const model = prepare(JSON.parse(json));
+
+  function render() {
+    const value = text.value.trim();
+    if (!value) {
+      rows.forEach((r) => { r.classList.remove("top"); r.querySelector(".fill").style.width = "0"; r.querySelector(".pct").textContent = "–"; });
+      return;
+    }
+    const probs = predict(model, value);
+    const best = Object.keys(probs).reduce((a, b) => (probs[a] > probs[b] ? a : b));
+    for (const r of rows) {
+      const p = probs[r.dataset.label];
+      r.querySelector(".fill").style.width = `${(p * 100).toFixed(1)}%`;
+      r.querySelector(".pct").textContent = `${Math.round(p * 100)}%`;
+      r.classList.toggle("top", r.dataset.label === best);
+    }
+  }
+
+  text.disabled = false;
+  status.textContent = "Model loaded. Type or pick an example.";
+  text.addEventListener("input", render);
+  document.querySelectorAll(".examples button").forEach((b) =>
+    b.addEventListener("click", () => { text.value = b.textContent; render(); text.focus(); })
+  );
+
+  const q = new URLSearchParams(location.search).get("q"); // shareable: ?q=yeh+drama+acha+tha
+  if (q) { text.value = q; render(); }
+</script>
+</body>
+</html>
