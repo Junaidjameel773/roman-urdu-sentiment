@@ -5,6 +5,28 @@ def test_normalize():
     assert data.normalize("  Bohat   ACHA\n hai ") == "bohat acha hai"
 
 
+def test_normalize_strips_urls():
+    assert data.normalize("dekho HTTPS://T.co/Ab?x=1 zabardast") == "dekho zabardast"
+    assert data.normalize("www.example.com/page bakwas") == "bakwas"
+    assert data.normalize("http://a.b/c,acha") == ""  # punctuation after a URL goes with it
+
+
+def test_normalize_strips_mentions():
+    assert data.normalize("@Ali_123 bohat acha @زید") == "bohat acha"
+    assert data.normalize("email me at ali@example") == "email me at ali"
+
+
+def test_normalize_keeps_rules_that_did_not_help():
+    # Repeated letters and digits were measured and left alone.
+    assert data.normalize("bohtttt acha 100") == "bohtttt acha 100"
+
+
+def test_parse_drops_texts_that_are_only_a_mention():
+    assert data.parse("uci20k", "@someone,Positive,\nacha @someone,Positive,\n") == [
+        ("acha", "positive")
+    ]
+
+
 def test_parse_uci20k_fixes_typo_and_drops_conflicts():
     raw = (
         "Wah je wah,Positive,\n"

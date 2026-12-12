@@ -12,8 +12,12 @@ export function prepare(raw) {
   return raw;
 }
 
+const URL = /(?:https?:\/\/|www\.)[\S﻿]+/gu; // Python \S includes U+FEFF
+const MENTION = /@[\p{L}\p{N}_]+/gu; // Python @\w+
+
 export function normalize(text) {
-  return text.toLowerCase().replace(SPACE, " ").replace(/^ | $/g, "");
+  const t = text.toLowerCase().replace(URL, " ").replace(MENTION, " ");
+  return t.replace(SPACE, " ").replace(/^ | $/g, "");
 }
 
 function charWbNgrams(text, [minN, maxN]) {
