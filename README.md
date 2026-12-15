@@ -111,6 +111,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
 | Explain predictions: top n-grams per class (`rus explain`, `model.explain`) | Done |
+| Batch prediction from CSV (`rus predict --file`) | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
 | Cross-dataset evaluation (`rus cross`) | Done |
 | Gradio web demo | Done |
@@ -176,6 +177,7 @@ Link to a prefilled demo with `?q=`, for example `?q=yeh+drama+bohat+acha+tha`.
 | `rus train --cv 5` | also run stratified 5-fold CV, print mean ± std |
 | `rus cross` | train on one dataset, test on the other, both directions |
 | `rus predict "<text>" --dataset uci20k` | class probabilities, highest first |
+| `rus predict --file in.csv --column text --out out.csv` | copy a CSV, adding `label` and `confidence` columns |
 | `rus explain "<text>" --dataset uci20k` | predicted class and the 5 n-grams that pushed it there |
 
 Data is cached in `data/`, models and metrics in `models/`. Both are git-ignored.
