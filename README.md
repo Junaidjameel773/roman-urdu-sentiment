@@ -110,6 +110,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Hyperparameter search on the training split (`model.tune`, defaults kept) | Done |
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
+| Explain predictions: top n-grams per class (`rus explain`, `model.explain`) | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
 | Cross-dataset evaluation (`rus cross`) | Done |
 | Gradio web demo | Done |
@@ -175,6 +176,7 @@ Link to a prefilled demo with `?q=`, for example `?q=yeh+drama+bohat+acha+tha`.
 | `rus train --cv 5` | also run stratified 5-fold CV, print mean ± std |
 | `rus cross` | train on one dataset, test on the other, both directions |
 | `rus predict "<text>" --dataset uci20k` | class probabilities, highest first |
+| `rus explain "<text>" --dataset uci20k` | predicted class and the 5 n-grams that pushed it there |
 
 Data is cached in `data/`, models and metrics in `models/`. Both are git-ignored.
 
@@ -186,6 +188,19 @@ from roman_urdu_sentiment import model
 
 clf = model.load(Path("models/uci20k.joblib"))
 model.predict(clf, "bilkul bakwas service hai")
+model.explain(clf, "bilkul bakwas service hai")  # [(feature, weight), ...], top 5
+```
+
+`rus explain` multiplies each n-gram's TF-IDF value by its logistic regression coefficient for the predicted class and prints the largest:
+
+```
+$ uv run rus explain "yeh drama bohat acha tha"
+positive 0.949, top features:
+  +0.342  'word:acha'
+  +0.272  'char: ach'
+  +0.196  'char: ac'
+  +0.159  'word:bohat acha'
+  +0.151  'char: acha'
 ```
 
 ## Limitations

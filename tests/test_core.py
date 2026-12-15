@@ -80,6 +80,29 @@ def test_tune_toy_data():
     assert len(search.cv_results_["params"]) == 2
 
 
+def test_explain_binary_toy_data():
+    pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"] * 4
+    neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"] * 4
+    clf = model.build().fit(pos + neg, ["positive"] * 20 + ["negative"] * 20)
+    # classes_ is [negative, positive]: the negative side uses the negated coefficients.
+    for text, word in (("Bohat ACHA", "word:acha"), ("bakwas", "word:bakwas")):
+        top = model.explain(clf, text)
+        assert 0 < len(top) <= 5
+        assert word in dict(top)
+        weights = [w for _, w in top]
+        assert weights == sorted(weights, reverse=True) and weights[0] > 0
+
+
+def test_explain_multiclass_toy_data():
+    texts = ["acha laga", "zabardast", "bakwas", "bura laga", "theek hai", "normal hai"] * 4
+    labels = ["positive", "positive", "negative", "negative", "neutral", "neutral"] * 4
+    clf = model.build().fit(texts, labels)
+    top = model.explain(clf, "bakwas", n=3)
+    assert len(top) == 3
+    assert top[0][0].startswith(("char:", "word:"))
+    assert "word:bakwas" in dict(top)
+
+
 def test_cross_drops_neutral_and_shared_texts(monkeypatch):
     pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"]
     neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"]
