@@ -63,6 +63,23 @@ def test_cross_validate_toy_data():
     assert 0 <= cv["macro_f1_std"] < 0.2
 
 
+def test_grid_names_real_build_params():
+    params = model.build().get_params()
+    assert set(model.GRID) <= set(params)
+    # Current n-gram defaults are part of the search (C reads "deprecated" on sklearn >= 1.10).
+    for key in ("featureunion__tfidfvectorizer-1", "featureunion__tfidfvectorizer-2"):
+        assert params[key + "__ngram_range"] in model.GRID[key + "__ngram_range"]
+
+
+def test_tune_toy_data():
+    pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"] * 3
+    neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"] * 3
+    grid = {"logisticregression__C": [0.5, 2]}
+    search = model.tune(pos + neg, ["positive"] * 15 + ["negative"] * 15, grid, n_jobs=1)
+    assert search.best_params_["logisticregression__C"] in (0.5, 2)
+    assert len(search.cv_results_["params"]) == 2
+
+
 def test_cross_drops_neutral_and_shared_texts(monkeypatch):
     pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"]
     neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"]
