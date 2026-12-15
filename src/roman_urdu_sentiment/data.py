@@ -37,9 +37,18 @@ DATASETS = {
 }
 
 
+URL = re.compile(r"(?:https?://|www\.)\S+")
+MENTION = re.compile(r"@\w+")
+
+
 def normalize(text: str) -> str:
-    """Lowercase and collapse whitespace. Spelling variants are left to char n-grams."""
-    return re.sub(r"\s+", " ", text.lower()).strip()
+    """Lowercase, drop URLs and @mentions, collapse whitespace.
+
+    Spelling variants are left to char n-grams: squeezing repeated letters and mapping
+    digits lowered test macro F1 (scripts/normalization_experiment.py), so they are not here.
+    """
+    text = MENTION.sub(" ", URL.sub(" ", text.lower()))
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def download(name: str, data_dir: Path = DATA_DIR) -> Path:

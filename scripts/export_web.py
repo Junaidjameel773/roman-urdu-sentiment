@@ -41,7 +41,13 @@ with gzip.open("web/model.json.gz", "wt", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 
 _, x_test, _, _ = data.split(data.load(dataset))
-probs = clf.predict_proba(x_test)
-cases = [{"text": t, "probs": p.tolist()} for t, p in zip(x_test, probs, strict=True)]
+# Raw texts check that the JS normalize matches data.normalize (test texts are already clean).
+raw = [
+    "Bohat ACHA laga @Ali_123 dekho https://t.co/xyz?a=1",
+    "bakwas www.example.com/page  @زید  hai",
+    "@only_a_mention   theek hai﻿",
+]
+probs = clf.predict_proba(x_test + [data.normalize(t) for t in raw])
+cases = [{"text": t, "probs": p.tolist()} for t, p in zip(x_test + raw, probs, strict=True)]
 Path("web/check.json").write_text(json.dumps(cases, ensure_ascii=False))
 print(f"exported {start} features, {len(cases)} check cases")

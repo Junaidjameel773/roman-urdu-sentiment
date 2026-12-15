@@ -24,7 +24,7 @@ Held-out 20% stratified test split, `random_state=42`, after removing duplicate 
 
 | Dataset | Classes | Train / test | Model | Accuracy | Macro F1 |
 |---|---|---|---|---|---|
-| UCI Roman Urdu (20k) | positive / neutral / negative | 15,592 / 3,898 | TF-IDF char + word n-grams, logistic regression | **0.683** | **0.673** |
+| UCI Roman Urdu (20k) | positive / neutral / negative | 15,591 / 3,898 | TF-IDF char + word n-grams, logistic regression | **0.683** | **0.673** |
 | RUSAD (11k) | positive / negative | 8,767 / 2,192 | TF-IDF char + word n-grams, logistic regression | **0.821** | **0.821** |
 
 ### TF-IDF vs transformer embeddings
@@ -43,10 +43,27 @@ Stratified 5-fold cross-validation on the full cleaned dataset (`StratifiedKFold
 
 | Dataset | Texts | Model | Accuracy | Macro F1 |
 |---|---|---|---|---|
-| UCI Roman Urdu (20k) | 19,490 | TF-IDF char + word n-grams, logistic regression | 0.675 ± 0.004 | 0.663 ± 0.004 |
+| UCI Roman Urdu (20k) | 19,489 | TF-IDF char + word n-grams, logistic regression | 0.673 ± 0.008 | 0.662 ± 0.009 |
 | RUSAD (11k) | 10,959 | TF-IDF char + word n-grams, logistic regression | 0.831 ± 0.007 | 0.831 ± 0.007 |
 
-The single-split numbers above differ from the CV means by at most 0.010.
+The single-split numbers above differ from the CV means by at most 0.011.
+
+### Spelling normalization
+
+Each rule applied on its own on top of lowercasing, to train and test texts, on the same test split. Reproduce with `uv run python scripts/normalization_experiment.py`.
+
+| Rule | UCI 20k texts changed | UCI 20k test macro F1 | RUSAD texts changed | RUSAD test macro F1 |
+|---|---|---|---|---|
+| none (baseline) | 0 | 0.6732 | 0 | 0.8212 |
+| squeeze 3+ repeated letters to 2 | 2,156 | 0.6725 | 2,738 | 0.8193 |
+| strip URLs | 2 | 0.6746 | 0 | 0.8212 |
+| strip @mentions | 12 | 0.6740 | 0 | 0.8212 |
+| map digits to 0 | 2,796 | 0.6735 | 1,493 | 0.8198 |
+| strip URLs + @mentions | 14 | 0.6755 | 0 | 0.8212 |
+
+Only URL and @mention stripping improve macro F1 without hurting either dataset, so only they are in `data.normalize`. The gain is small: 14 texts change, and 5-fold CV macro F1 on UCI 20k moves from 0.6631 to 0.6635, well inside one standard deviation (0.004). Squeezing repeats lowers test macro F1 on both datasets and mapping digits lowers it on RUSAD; character n-grams already cover those variants.
+
+One UCI 20k text is only an @mention, so it is now empty and dropped. That leaves 19,489 texts and shifts the split, so the shipped UCI 20k model scores 0.6735 test macro F1 (tables above), not 0.6755.
 
 ### Cross-dataset
 
@@ -54,12 +71,12 @@ Train the TF-IDF model on all of one dataset, test on all of the other. Neutral 
 
 | Train on | Test on | Train / test | Accuracy | Macro F1 |
 |---|---|---|---|---|
-| UCI 20k (positive / negative) | RUSAD | 11,044 / 10,948 | 0.762 | 0.762 |
+| UCI 20k (positive / negative) | RUSAD | 11,044 / 10,948 | 0.762 | 0.761 |
 | RUSAD | UCI 20k (positive / negative) | 10,959 / 11,033 | 0.683 | 0.682 |
 
 A UCI-trained model scores 0.762 on RUSAD against 0.821 for a model trained on RUSAD itself, so the model transfers across sources but loses about 6 points of accuracy.
 
-The TF-IDF model is about 4 MB, trains in 42 s (20k) or 9 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
+The TF-IDF model is about 4 MB, trains in 22 s (20k) or 4 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
 
 **Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by 7 to 14 macro F1 points on both datasets. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
 
@@ -67,9 +84,9 @@ Confusion matrix (UCI 20k, rows are true labels, columns are predictions):
 
 | | negative | neutral | positive |
 |---|---|---|---|
-| **negative** | 610 | 320 | 117 |
-| **neutral** | 173 | 1302 | 214 |
-| **positive** | 107 | 304 | 751 |
+| **negative** | 612 | 316 | 119 |
+| **neutral** | 180 | 1300 | 209 |
+| **positive** | 107 | 303 | 752 |
 
 Most errors are between neutral and a polar class, not between positive and negative.
 
@@ -78,6 +95,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Feature | Status |
 |---|---|
 | Dataset download, cleaning, de-duplication, conflict removal | Done |
+| Spelling normalization experiment (URL and @mention stripping kept) | Done |
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
@@ -92,7 +110,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 
 ```mermaid
 flowchart LR
-    A[UCI zip files] --> B[parse + normalize]
+    A[UCI zip files] --> B[parse + normalize: lowercase, strip URLs and @mentions]
     B --> C[dedupe, drop conflicting labels]
     C --> D[stratified 80/20 split]
     D --> E[TF-IDF: char 2-5 grams + word 1-2 grams]
@@ -112,9 +130,9 @@ uv run rus predict "yeh drama bohat acha tha"
 ```
 
 ```
-positive  0.950
-neutral   0.024
-negative  0.024
+positive  0.949
+neutral   0.028
+negative  0.023
 ```
 
 Web demo:
@@ -160,7 +178,7 @@ model.predict(clf, "bilkul bakwas service hai")
 
 ## Limitations
 
-- Mixed sentences are hard: "khana theek tha magar delivery bohat late thi" (the food was fine but delivery was very late) comes out positive at 0.52.
+- Mixed sentences are hard: "khana theek tha magar delivery bohat late thi" (the food was fine but delivery was very late) comes out positive at 0.525.
 - Both datasets are mostly social media comments, so scores on formal text or product reviews may differ.
 - Only load model files you trained yourself: joblib uses pickle.
 
