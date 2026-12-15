@@ -6,7 +6,7 @@ import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.model_selection import cross_validate as sk_cross_validate
 from sklearn.pipeline import Pipeline, make_pipeline, make_union
 
@@ -44,6 +44,22 @@ def cross_validate(texts: list[str], labels: list[str], folds: int = 5) -> dict:
         "macro_f1_mean": float(f1.mean()),
         "macro_f1_std": float(f1.std()),
     }
+
+
+# Search space for `tune`. The current `build` defaults are C=1, char (2, 5), word (1, 2).
+GRID = {
+    "logisticregression__C": [0.5, 1, 2, 4],
+    "featureunion__tfidfvectorizer-1__ngram_range": [(2, 4), (2, 5), (2, 6)],  # char_wb
+    "featureunion__tfidfvectorizer-2__ngram_range": [(1, 1), (1, 2)],  # word
+}
+
+
+def tune(texts: list[str], labels: list[str], grid: dict = GRID, n_jobs: int = 4) -> GridSearchCV:
+    """3-fold stratified grid search over `grid`, scored by macro F1. Pass training data only."""
+    cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+    # ponytail: n_jobs=4 runs on a 7 GB RAM laptop; raise it on machines with more memory.
+    search = GridSearchCV(build(), grid, scoring="f1_macro", cv=cv, n_jobs=n_jobs, refit=False)
+    return search.fit(texts, labels)
 
 
 def predict(model: Pipeline, text: str) -> dict[str, float]:

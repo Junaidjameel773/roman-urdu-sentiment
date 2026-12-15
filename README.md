@@ -65,6 +65,17 @@ Only URL and @mention stripping improve macro F1 without hurting either dataset,
 
 One UCI 20k text is only an @mention, so it is now empty and dropped. That leaves 19,489 texts and shifts the split, so the shipped UCI 20k model scores 0.6735 test macro F1 (tables above), not 0.6755.
 
+### Hyperparameter search
+
+3-fold stratified grid search on the training split only (test split untouched), scored by macro F1, over C in {0.5, 1, 2, 4}, char n-gram max in {4, 5, 6} and word n-grams (1, 1) or (1, 2): 24 configs per dataset. The best config is then fit on the full training split and scored once on the test split. Reproduce with `uv run python scripts/hyperparam_search.py` (5.7 min for both datasets on the laptop CPU below).
+
+| Dataset | Best config (CV) | CV macro F1 | Test macro F1, best | Test macro F1, current defaults |
+|---|---|---|---|---|
+| UCI 20k | C=1, char 2-5, word 1-2 (current defaults) | 0.6472 | 0.6735 | 0.6735 |
+| RUSAD | C=1, char 2-6, word 1-2 | 0.8274 | 0.8207 | 0.8212 |
+
+The defaults stay as they are: they win the search on UCI 20k, and on RUSAD the CV winner scores lower on the test split. The top 5 configs on each dataset are within 0.0011 CV macro F1 of each other, so the model is not sensitive to these settings.
+
 ### Cross-dataset
 
 Train the TF-IDF model on all of one dataset, test on all of the other. Neutral rows are dropped from UCI 20k, and test texts that also appear in the training set are removed. Reproduce with `uv run rus cross`.
@@ -96,6 +107,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 |---|---|
 | Dataset download, cleaning, de-duplication, conflict removal | Done |
 | Spelling normalization experiment (URL and @mention stripping kept) | Done |
+| Hyperparameter search on the training split (`model.tune`, defaults kept) | Done |
 | TF-IDF char + word n-gram model with probabilities | Done |
 | `rus` CLI: train + evaluate, predict | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
