@@ -71,6 +71,32 @@ def predict(model: Pipeline, text: str) -> dict[str, float]:
     return dict(sorted(pairs, key=lambda kv: -kv[1]))
 
 
+def explain(model: Pipeline, text: str, n: int = 5) -> list[tuple[str, float]]:
+    """Top n features pushing `text` towards its predicted class, as (feature, weight).
+
+    weight is the TF-IDF value times the logistic regression coefficient for that class.
+    Features read "char:<n-gram>" or "word:<n-gram>"; char n-grams keep their spaces.
+    """
+    from .data import normalize
+
+    union, lr = model.steps[0][1], model.steps[-1][1]
+    x = union.transform([normalize(text)]).tocsr()
+    label = lr.predict(x)[0]
+    if len(lr.classes_) == 2:
+        # Binary models store one coefficient row, for classes_[1]; classes_[0] uses its negative.
+        coef = lr.coef_[0] if label == lr.classes_[1] else -lr.coef_[0]
+    else:
+        coef = lr.coef_[list(lr.classes_).index(label)]
+    names = union.get_feature_names_out()
+    kinds = {"tfidfvectorizer-1": "char", "tfidfvectorizer-2": "word"}
+    contrib = sorted(zip(x.indices, x.data * coef[x.indices], strict=True), key=lambda p: -p[1])
+    out = []
+    for j, w in contrib[:n]:
+        prefix, gram = names[j].split("__", 1)
+        out.append((f"{kinds[prefix]}:{gram}", float(w)))
+    return out
+
+
 def save(model: Pipeline, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, path)

@@ -1,4 +1,4 @@
-"""Command line: rus train | rus predict | rus cross."""
+"""Command line: rus train | rus predict | rus explain | rus cross."""
 
 import argparse
 import json
@@ -51,6 +51,9 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("predict", help="classify text with a trained model")
     p.add_argument("text")
     p.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    e = sub.add_parser("explain", help="show the n-grams that pushed the prediction")
+    e.add_argument("text")
+    e.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
     sub.add_parser("cross", help="train on one dataset, test on the other (positive / negative)")
     args = parser.parse_args(argv)
 
@@ -75,6 +78,12 @@ def main(argv: list[str] | None = None) -> None:
                 f"train={r['train']} ({r['train_size']}) test={r['test']} ({r['test_size']}): "
                 f"accuracy={r['accuracy']:.3f} macro_f1={r['macro_f1']:.3f}"
             )
+    elif args.cmd == "explain":
+        clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
+        label, prob = next(iter(model.predict(clf, args.text).items()))
+        print(f"{label} {prob:.3f}, top features:")
+        for feature, weight in model.explain(clf, args.text):
+            print(f"  {weight:+.3f}  {feature!r}")
     else:
         clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
         for label, prob in model.predict(clf, args.text).items():
