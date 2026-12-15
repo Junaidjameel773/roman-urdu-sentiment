@@ -1,6 +1,7 @@
 """Command line: rus train | rus predict | rus explain | rus cross."""
 
 import argparse
+import csv
 import json
 import time
 from pathlib import Path
@@ -40,6 +41,27 @@ def cross() -> list[dict]:
     return results
 
 
+def predict_csv(clf, src: Path, column: str, out: Path) -> int:
+    """Copy `src` to `out` with label and confidence columns added. Returns the row count."""
+    with src.open(newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames or []
+        if column not in fields:
+            raise ValueError(f"column {column!r} not in {src}; columns are: {', '.join(fields)}")
+        rows = list(reader)
+    probs = clf.predict_proba([data.normalize(r[column] or "") for r in rows])
+    classes = [str(c) for c in clf.classes_]
+    for row, p in zip(rows, probs, strict=True):
+        row["label"], row["confidence"] = classes[p.argmax()], f"{p.max():.3f}"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        new = [c for c in ("label", "confidence") if c not in fields]
+        # Cells beyond the header row have no column name, so they are dropped.
+        writer = csv.DictWriter(f, fields + new, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="rus", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -48,9 +70,12 @@ def main(argv: list[str] | None = None) -> None:
     t.add_argument(
         "--cv", type=int, default=0, metavar="N", help="also run stratified N-fold CV (N >= 2)"
     )
-    p = sub.add_parser("predict", help="classify text with a trained model")
-    p.add_argument("text")
+    p = sub.add_parser("predict", help="classify text (or a CSV column) with a trained model")
+    p.add_argument("text", nargs="?")
     p.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
+    p.add_argument("--file", type=Path, help="CSV to classify instead of TEXT")
+    p.add_argument("--column", default="text", help="CSV column holding the text (default: text)")
+    p.add_argument("--out", type=Path, help="output CSV with label and confidence columns added")
     e = sub.add_parser("explain", help="show the n-grams that pushed the prediction")
     e.add_argument("text")
     e.add_argument("--dataset", choices=sorted(data.DATASETS), default="uci20k")
@@ -84,7 +109,18 @@ def main(argv: list[str] | None = None) -> None:
         print(f"{label} {prob:.3f}, top features:")
         for feature, weight in model.explain(clf, args.text):
             print(f"  {weight:+.3f}  {feature!r}")
+    elif args.file:
+        if args.text or not args.out:
+            parser.error("--file needs --out and no TEXT argument")
+        clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
+        try:
+            n = predict_csv(clf, args.file, args.column, args.out)
+        except ValueError as err:
+            parser.error(str(err))
+        print(f"wrote {n} rows to {args.out}")
     else:
+        if args.text is None:
+            parser.error("give TEXT or --file")
         clf = model.load(MODEL_DIR / f"{args.dataset}.joblib")
         for label, prob in model.predict(clf, args.text).items():
             print(f"{label:9s} {prob:.3f}")

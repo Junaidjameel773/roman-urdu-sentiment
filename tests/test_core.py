@@ -1,3 +1,7 @@
+import csv
+
+import pytest
+
 from roman_urdu_sentiment import cli, data, model
 
 
@@ -101,6 +105,31 @@ def test_explain_multiclass_toy_data():
     assert len(top) == 3
     assert top[0][0].startswith(("char:", "word:"))
     assert "word:bakwas" in dict(top)
+
+
+def toy_model():
+    pos = ["bohat acha", "zabardast kaam", "acha laga", "bohat khoob", "kamaal hai"] * 4
+    neg = ["bakwas", "bohat bura", "bekaar kaam", "ganda hai", "bura laga"] * 4
+    return model.build().fit(pos + neg, ["positive"] * 20 + ["negative"] * 20)
+
+
+def test_predict_csv_appends_label_and_confidence(tmp_path):
+    src, out = tmp_path / "in.csv", tmp_path / "out.csv"
+    src.write_text('﻿id,comment\n1,Bohat ACHA\n2,"bakwas, bohat bura"\n3,\n', encoding="utf-8")
+    assert cli.predict_csv(toy_model(), src, "comment", out) == 3
+    rows = list(csv.DictReader(out.open(encoding="utf-8")))
+    assert list(rows[0]) == ["id", "comment", "label", "confidence"]
+    assert [r["label"] for r in rows[:2]] == ["positive", "negative"]
+    assert rows[1]["comment"] == "bakwas, bohat bura"  # original text kept, quoting intact
+    assert all(0.5 <= float(r["confidence"]) <= 1 for r in rows)
+
+
+def test_predict_csv_missing_column(tmp_path):
+    src = tmp_path / "in.csv"
+    src.write_text("id,comment\n1,acha\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="'text' not in .*columns are: id, comment"):
+        cli.predict_csv(toy_model(), src, "text", tmp_path / "out.csv")
+    assert not (tmp_path / "out.csv").exists()
 
 
 def test_cross_drops_neutral_and_shared_texts(monkeypatch):
