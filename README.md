@@ -115,6 +115,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Stratified k-fold cross-validation (`--cv N`) | Done |
 | Cross-dataset evaluation (`rus cross`) | Done |
 | Gradio web demo | Done |
+| Docker image for the Gradio demo (built in CI) | Done |
 | Fine-tuned transformer comparison | Planned |
 | Browser demo on Hugging Face Spaces (no server, model runs in JavaScript) | Done |
 | Models and model card on Hugging Face Hub | Done |
@@ -153,6 +154,13 @@ Web demo:
 
 ```bash
 uv run --extra demo python -m roman_urdu_sentiment.app
+```
+
+Or with Docker (trains the UCI 20k model during the build, then serves the demo):
+
+```bash
+docker build -t roman-urdu-sentiment .
+docker run -p 7860:7860 roman-urdu-sentiment   # open http://localhost:7860
 ```
 
 ## Browser demo
