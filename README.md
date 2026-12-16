@@ -119,6 +119,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Fine-tuned transformer comparison | Planned |
 | Browser demo on Hugging Face Spaces (no server, model runs in JavaScript) | Done |
 | Models and model card on Hugging Face Hub | Done |
+| Model card in the repo ([MODEL_CARD.md](MODEL_CARD.md): intended use, data, metrics, limitations) | Done |
 | FastAPI endpoint (`POST /predict`, `GET /health`) | Done |
 
 ## How it works
