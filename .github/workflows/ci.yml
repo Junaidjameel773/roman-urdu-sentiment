@@ -26,3 +26,5 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t roman-urdu-sentiment .
+      - run: docker run -d -p 7860:7860 roman-urdu-sentiment
+      - run: curl --retry 30 --retry-delay 2 --retry-all-errors -sf http://localhost:7860/ > /dev/null
