@@ -118,7 +118,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Fine-tuned transformer comparison | Planned |
 | Browser demo on Hugging Face Spaces (no server, model runs in JavaScript) | Done |
 | Models and model card on Hugging Face Hub | Done |
-| FastAPI endpoint | Planned |
+| FastAPI endpoint (`POST /predict`, `GET /health`) | Done |
 
 ## How it works
 
@@ -204,6 +204,19 @@ positive 0.949, top features:
   +0.159  'word:bohat acha'
   +0.151  'char: acha'
 ```
+
+### HTTP API
+
+```bash
+uv run --extra api uvicorn roman_urdu_sentiment.api:app   # trains models/uci20k.joblib first if missing
+```
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /health` | | `{"status": "ok"}` |
+| `POST /predict` | `{"text": "yeh drama bohat acha tha"}` | `{"label": "positive", "probabilities": {"positive": 0.949, "neutral": 0.028, "negative": 0.023}}` |
+
+`text` must be 1 to 2,000 characters, otherwise the response is 422. Probabilities are ordered highest first (shown rounded here). Interactive docs at `/docs`.
 
 ## Limitations
 
