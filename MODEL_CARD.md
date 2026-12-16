@@ -36,7 +36,7 @@ Train with `uv run rus train --dataset uci20k` (22 s on an Intel Core i5-8350U l
 ## Out-of-scope use
 
 - Urdu in Arabic script (Nastaliq), or English. Neither is in the training data.
-- Decisions about individual people (moderation bans, hiring, credit) without human review. One in three UCI 20k test texts is misclassified.
+- Decisions about individual people (moderation bans, hiring, credit) without human review. 1,234 of the 3,898 UCI 20k test texts (32%) are misclassified.
 - Sarcasm, mixed opinions in one sentence, and aspect-level sentiment. The model outputs one label per text.
 - Formal or domain-specific text (news, legal, medical). The training data is social media comments.
 
