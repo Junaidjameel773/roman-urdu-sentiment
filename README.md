@@ -101,6 +101,25 @@ Confusion matrix (UCI 20k, rows are true labels, columns are predictions):
 
 Most errors are between neutral and a polar class, not between positive and negative.
 
+### Error analysis
+
+The most confident wrong predictions on the UCI 20k test split, grouped by (true, predicted) pair. Reproduce with `uv run python scripts/errors.py` (top 10 per pair, add `--dataset rusad` for RUSAD).
+
+| Text | True | Predicted | Confidence |
+|---|---|---|---|
+| well done hahaha | negative | neutral | 0.966 |
+| 😁😁👍 | positive | neutral | 0.918 |
+| beshak waalaikumassalam app sab ko bhi jumma mubarak inshaallah zaror dua main yad rakhe gy | neutral | positive | 0.994 |
+| maza ah gya | negative | positive | 0.782 |
+| pia ka maah e ramzan k doraan andron e mulk parwazon k kirayon me 20 feesad kami ka elaan | positive | negative | 0.760 |
+
+What they show:
+
+- **Short texts with no sentiment words go neutral.** Laughter, emoji, tags and questions ("well done hahaha", "😁😁👍", "uncle ko tag kron.?") make up most of the top negative→neutral and positive→neutral errors. Sarcasm ("well done") needs context the model does not have.
+- **Prayers and greetings are learned as positive.** 192 of the 247 UCI 20k texts containing the word "dua" (prayer) are labeled positive, so neutral-labeled greetings like the jumma mubarak reply above are predicted positive with high confidence.
+- **Some confident errors are label noise.** "maza ah gya" (that was fun) is labeled negative. Errors like this cap what any model can score on this dataset.
+- **News headlines carry little signal.** The PIA headline (a 20% fare cut for domestic flights in Ramadan) is labeled positive, but it is reported in neutral news language, so the model has no sentiment words to go on.
+
 ## Features
 
 | Feature | Status |
@@ -114,6 +133,7 @@ Most errors are between neutral and a polar class, not between positive and nega
 | Batch prediction from CSV (`rus predict --file`) | Done |
 | Stratified k-fold cross-validation (`--cv N`) | Done |
 | Cross-dataset evaluation (`rus cross`) | Done |
+| Error analysis: most confident wrong predictions per confusion pair (`scripts/errors.py`) | Done |
 | Gradio web demo | Done |
 | Docker image for the Gradio demo (built in CI) | Done |
 | Fine-tuned transformer comparison | Planned |

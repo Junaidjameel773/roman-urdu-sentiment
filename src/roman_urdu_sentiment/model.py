@@ -97,6 +97,22 @@ def explain(model: Pipeline, text: str, n: int = 5) -> list[tuple[str, float]]:
     return out
 
 
+def errors(
+    model: Pipeline, texts: list[str], labels: list[str], n: int = 10
+) -> dict[tuple[str, str], list[tuple[float, str]]]:
+    """Wrong predictions grouped by (true, predicted), each as up to n (confidence, text),
+    most confident first. Pairs are ordered by error count, largest first."""
+    probs = model.predict_proba(texts)
+    classes = [str(c) for c in model.classes_]
+    groups: dict[tuple[str, str], list[tuple[float, str]]] = {}
+    for text, true, p in zip(texts, labels, probs, strict=True):
+        pred = classes[p.argmax()]
+        if pred != true:
+            groups.setdefault((true, pred), []).append((float(p.max()), text))
+    ranked = sorted(groups.items(), key=lambda kv: -len(kv[1]))
+    return {pair: sorted(errs, reverse=True)[:n] for pair, errs in ranked}
+
+
 def save(model: Pipeline, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, path)
