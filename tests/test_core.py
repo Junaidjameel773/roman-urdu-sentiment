@@ -168,7 +168,15 @@ def test_errors_empty_when_all_correct():
     assert model.errors(toy_model(), ["bohat acha", "bakwas"], ["positive", "negative"]) == {}
 
 
+PYPROJECT = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text("utf-8"))
+
+
 def test_version_matches_pyproject():
-    pyproject = Path(__file__).parents[1] / "pyproject.toml"
-    version = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
-    assert roman_urdu_sentiment.__version__ == version
+    assert roman_urdu_sentiment.__version__ == PYPROJECT["project"]["version"]
+
+
+def test_finetune_deps_stay_out_of_core_install():
+    meta = PYPROJECT["project"]
+    finetune = " ".join(meta["optional-dependencies"]["finetune"])
+    assert "torch" in finetune and "transformers" in finetune
+    assert not any(d.startswith(("torch", "transformers")) for d in meta["dependencies"])
