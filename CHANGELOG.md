@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-17)
 
-- `scripts/finetune.py` fine-tunes a multilingual transformer on the `rus train` split, with an optional `finetune` extra (torch, transformers). 1 epoch on CPU with multilingual-e5-small: macro F1 0.597 on UCI 20k, 0.784 on RUSAD.
+- `scripts/finetune.py` fine-tunes a multilingual transformer on the `rus train` split, with an optional `finetune` extra (torch, transformers). 1 epoch on CPU with multilingual-e5-small: macro F1 0.597 on UCI 20k, 0.784 on RUSAD (#27).
 
 ## 1.0.0 (2026-12-17)
 
