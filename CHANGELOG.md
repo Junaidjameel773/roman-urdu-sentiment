@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `scripts/finetune.py` fine-tunes a multilingual transformer on the `rus train` split, with an optional `finetune` extra (torch, transformers). 1 epoch on CPU with multilingual-e5-small: macro F1 0.597 on UCI 20k, 0.784 on RUSAD.
+
 ## 1.0.0 (2026-12-17)
 
 First stable release. Test-split numbers for the shipped models: UCI 20k accuracy 0.683, macro F1 0.673; RUSAD accuracy 0.821, macro F1 0.821 (`uv run rus train --dataset <name>`).

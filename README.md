@@ -30,11 +30,14 @@ Held-out 20% stratified test split, `random_state=42`, after removing duplicate 
 
 ### TF-IDF vs transformer embeddings
 
-Same cleaned data and test split. The transformer rows encode each text with a frozen pretrained multilingual sentence model and train logistic regression on the embeddings. Reproduce with `uv run --with sentence-transformers python scripts/embeddings_baseline.py`.
+Same cleaned data and test split. The frozen rows encode each text with a pretrained multilingual sentence model and train logistic regression on the embeddings. Reproduce with `uv run --with sentence-transformers python scripts/embeddings_baseline.py`.
+
+The fine-tuned row trains multilingual-e5-small end to end with a classification head: 1 epoch on the laptop CPU below, batch size 16, texts cut to 64 tokens, token embedding matrix frozen so 21.6M of the 118M weights are trained (13.2 min on RUSAD, 21.6 min on UCI 20k). Reproduce with `uv run --extra finetune python scripts/finetune.py --dataset <name> --epochs 1 --batch-size 16 --max-length 64 --freeze-embeddings`. A full fine-tune for 3 epochs needs a GPU; the script docstring has the Colab commands.
 
 | Model | Size | UCI 20k macro F1 | RUSAD macro F1 |
 |---|---|---|---|
 | TF-IDF char + word n-grams, logistic regression | about 4 MB | **0.673** | **0.821** |
+| multilingual-e5-small, fine-tuned 1 epoch on CPU (embeddings frozen) | 118M params | 0.597 | 0.784 |
 | multilingual-e5-small (frozen), logistic regression | 118M params | 0.563 | 0.749 |
 | paraphrase-multilingual-MiniLM-L12-v2 (frozen), logistic regression | 118M params | 0.532 | 0.703 |
 
@@ -90,7 +93,7 @@ A UCI-trained model scores 0.762 on RUSAD against 0.821 for a model trained on R
 
 The TF-IDF model is about 4 MB, trains in 22 s (20k) or 4 s (11k), and predicts in about 5 ms per text on a laptop CPU (Intel Core i5-8350U, no GPU).
 
-**Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by 7 to 14 macro F1 points on both datasets. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. A fine-tuned transformer is the next comparison on the roadmap.
+**Takeaway:** on Roman Urdu, character n-grams beat frozen multilingual transformer embeddings by 7 to 14 macro F1 points on both datasets. The pretrained model has seen little romanized Urdu, while char n-grams absorb spelling variation directly. One epoch of CPU fine-tuning closes part of the gap (+3.4 macro F1 on UCI 20k, +3.5 on RUSAD over frozen embeddings) but still trails TF-IDF by 7.6 and 3.7 points. A full GPU fine-tune has not been run yet.
 
 Confusion matrix (UCI 20k, rows are true labels, columns are predictions):
 
@@ -137,7 +140,7 @@ What they show:
 | Error analysis: most confident wrong predictions per confusion pair (`scripts/errors.py`) | Done |
 | Gradio web demo | Done |
 | Docker image for the Gradio demo (built in CI) | Done |
-| Fine-tuned transformer comparison | Planned |
+| Fine-tuned transformer comparison (`scripts/finetune.py`, 1-epoch CPU run; full GPU run pending) | Done |
 | Browser demo on Hugging Face Spaces (no server, model runs in JavaScript) | Done |
 | Models and model card on Hugging Face Hub | Done |
 | Model card in the repo ([MODEL_CARD.md](MODEL_CARD.md): intended use, data, metrics, limitations) | Done |
@@ -269,7 +272,7 @@ uv run pytest
 - **v0.2 Better models:** cross-validation, cross-dataset tests, spelling normalization, hyperparameter search, explanations (done)
 - **v0.3 Serving:** FastAPI endpoint, Docker image, batch prediction, Hugging Face demo (done)
 - **v0.4 Polish:** error analysis, model card, v1.0.0 release (done)
-- **v1.1 GPU experiments:** fine-tuned transformer comparison
+- **v1.1 GPU experiments:** fine-tuned transformer comparison (script and 1-epoch CPU numbers done, full GPU run pending)
 
 Release notes are in [CHANGELOG.md](CHANGELOG.md). The [v1.0.0 release](https://github.com/Junaidjameel773/roman-urdu-sentiment/releases/tag/v1.0.0) has the trained `uci20k` and `rusad` models and their `metrics.json` attached.
 

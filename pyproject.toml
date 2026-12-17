@@ -17,6 +17,10 @@ api = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
 ]
+finetune = [
+    "torch>=2.4",
+    "transformers>=4.45",
+]
 
 [project.scripts]
 rus = "roman_urdu_sentiment.cli:main"
