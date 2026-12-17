@@ -1,7 +1,10 @@
 import csv
+import tomllib
+from pathlib import Path
 
 import pytest
 
+import roman_urdu_sentiment
 from roman_urdu_sentiment import cli, data, model
 
 
@@ -163,3 +166,9 @@ def test_errors_groups_confident_mistakes_by_pair():
 
 def test_errors_empty_when_all_correct():
     assert model.errors(toy_model(), ["bohat acha", "bakwas"], ["positive", "negative"]) == {}
+
+
+def test_version_matches_pyproject():
+    pyproject = Path(__file__).parents[1] / "pyproject.toml"
+    version = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+    assert roman_urdu_sentiment.__version__ == version
