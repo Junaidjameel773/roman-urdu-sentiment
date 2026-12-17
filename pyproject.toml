@@ -1,6 +1,6 @@
 [project]
 name = "roman-urdu-sentiment"
-version = "0.1.0"
+version = "1.0.0"
 description = "Fast, small sentiment classifier for Roman Urdu, benchmarked on two public datasets."
 readme = "README.md"
 license = "MIT"
