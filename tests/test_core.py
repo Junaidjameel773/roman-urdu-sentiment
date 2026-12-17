@@ -148,3 +148,18 @@ def test_cross_drops_neutral_and_shared_texts(monkeypatch):
     assert (there["train_size"], there["test_size"]) == (10, 2)
     assert set(there["classes"]) == {"positive", "negative"}
     assert (back["train_size"], back["test_size"]) == (3, 9)
+
+
+def test_errors_groups_confident_mistakes_by_pair():
+    texts = ["bohat acha", "zabardast kaam", "bakwas", "bohat bura", "bura laga"]
+    labels = ["negative", "negative", "positive", "negative", "negative"]
+    errs = model.errors(toy_model(), texts, labels, n=1)
+    # Two positive-looking texts labeled negative, one negative-looking text labeled positive.
+    assert list(errs) == [("negative", "positive"), ("positive", "negative")]
+    assert len(errs["negative", "positive"]) == 1  # capped at n
+    conf, text = errs["positive", "negative"][0]
+    assert text == "bakwas" and 0.5 < conf <= 1
+
+
+def test_errors_empty_when_all_correct():
+    assert model.errors(toy_model(), ["bohat acha", "bakwas"], ["positive", "negative"]) == {}
