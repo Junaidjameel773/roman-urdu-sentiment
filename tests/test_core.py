@@ -175,6 +175,11 @@ def test_version_matches_pyproject():
     assert roman_urdu_sentiment.__version__ == PYPROJECT["project"]["version"]
 
 
+def test_changelog_has_entry_for_current_version():
+    changelog = (Path(__file__).parents[1] / "CHANGELOG.md").read_text("utf-8")
+    assert f"\n## {roman_urdu_sentiment.__version__} (" in changelog
+
+
 def test_finetune_deps_stay_out_of_core_install():
     meta = PYPROJECT["project"]
     finetune = " ".join(meta["optional-dependencies"]["finetune"])
