@@ -7,7 +7,8 @@
 [![CI](https://github.com/Junaidjameel773/roman-urdu-sentiment/actions/workflows/ci.yml/badge.svg)](https://github.com/Junaidjameel773/roman-urdu-sentiment/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Status](https://img.shields.io/badge/status-active%20development-orange)
+[![Release](https://img.shields.io/github/v/release/Junaidjameel773/roman-urdu-sentiment)](https://github.com/Junaidjameel773/roman-urdu-sentiment/releases/latest)
+![Status](https://img.shields.io/badge/status-stable-brightgreen)
 
 
 **[Live demo](https://huggingface.co/spaces/JJ-773/roman-urdu-sentiment)** (runs in your browser) · **[Model on Hugging Face](https://huggingface.co/JJ-773/roman-urdu-sentiment)**
@@ -141,6 +142,7 @@ What they show:
 | Models and model card on Hugging Face Hub | Done |
 | Model card in the repo ([MODEL_CARD.md](MODEL_CARD.md): intended use, data, metrics, limitations) | Done |
 | FastAPI endpoint (`POST /predict`, `GET /health`) | Done |
+| v1.0.0 release with trained models and metrics attached ([CHANGELOG.md](CHANGELOG.md)) | Done |
 
 ## How it works
 
@@ -264,9 +266,12 @@ uv run pytest
 ## Roadmap
 
 - **v0.1 Core:** data pipeline, TF-IDF model, CLI, Gradio demo, benchmark (done)
-- **v0.2 Better models:** fine-tuned transformer comparison, spelling normalization experiments, cross-dataset tests
-- **v0.3 Serving:** FastAPI endpoint, Docker image, batch prediction (Hugging Face demo done)
-- **v0.4 Polish:** error analysis, model card, release
+- **v0.2 Better models:** cross-validation, cross-dataset tests, spelling normalization, hyperparameter search, explanations (done)
+- **v0.3 Serving:** FastAPI endpoint, Docker image, batch prediction, Hugging Face demo (done)
+- **v0.4 Polish:** error analysis, model card, v1.0.0 release (done)
+- **v1.1 GPU experiments:** fine-tuned transformer comparison
+
+Release notes are in [CHANGELOG.md](CHANGELOG.md). The [v1.0.0 release](https://github.com/Junaidjameel773/roman-urdu-sentiment/releases/tag/v1.0.0) has the trained `uci20k` and `rusad` models and their `metrics.json` attached.
 
 ## Data and credits
 
